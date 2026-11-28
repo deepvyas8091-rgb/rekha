@@ -1,0 +1,16 @@
+# Separate Blueprint (not part of the rekha app): Deep's Scrapling MCP server, moved from Railway.
+# Kept here only because it needs a Git home; it pulls the public image and builds nothing from this repo.
+services:
+  - type: web
+    name: scrapling-mcp
+    runtime: image
+    image:
+      url: docker.io/pyd4vinci/scrapling:latest
+    region: singapore
+    plan: standard           # 1 CPU / 2 GB: headless browsers peak near 1 GB, 512 MB would run out of memory
+    dockerCommand: sh -c 'exec uvx --from dumb-init dumb-init -- uv run scrapling mcp --http --host 0.0.0.0 --port 8000 --allowed-host "$RENDER_EXTERNAL_HOSTNAME" --allowed-host "$RENDER_EXTERNAL_HOSTNAME:443"'
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: SCRAPLING_MCP_AUTH_TOKEN
+        sync: false

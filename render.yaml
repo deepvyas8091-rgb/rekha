@@ -1,0 +1,56 @@
+# Render Blueprint for rekha.io (Railway config in railway.json stays valid until the move is done).
+# Secrets marked sync: false are entered once in the Render Dashboard (copy them from Railway > Variables).
+services:
+  - type: web
+    name: rekha
+    runtime: node
+    region: singapore
+    plan: starter            # 0.5 CPU / 512 MB; the start script caps the heap at 320 MB. Raise to standard if memory alerts appear.
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/meta
+    autoDeployTrigger: commit
+    disk:
+      name: rekha-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      # One-time import of the live database from Railway (see restoreFromOldHost in src/db.js).
+      # Bump RESTORE_ID right before switching DNS to pull the newest copy; delete both after the move.
+      - key: RESTORE_FROM
+        value: https://rekha-production-12c6.up.railway.app
+      - key: RESTORE_ID
+        value: "1"
+      # Keeps the onrender.com address testable while rekha.io still points at Railway. Remove at cutover.
+      - key: CANONICAL_REDIRECT
+        value: "0"
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: MODEL_REPORT
+        sync: false
+      - key: MODEL_VISION
+        sync: false
+      - key: AI_MONTHLY_BUDGET_USD
+        sync: false
+      - key: GA4_MEASUREMENT_ID
+        sync: false
+      - key: CLARITY_PROJECT_ID
+        sync: false

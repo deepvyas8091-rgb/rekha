@@ -4,10 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { isProd, isTest } from './env.js';
 
 function dbFile() {
-  const vol = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+  // Railway sets RAILWAY_VOLUME_MOUNT_PATH; on Render (or any other host) set DATA_DIR to the disk's mount path.
+  const vol = process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.DATA_DIR;
   const custom = process.env.DB_PATH;
   // A DB_PATH outside the volume (e.g. ./data/rekha.db copied from .env.example) would put
   // the database on the container's temporary disk, wiped on every redeploy. Ignore it.
@@ -17,11 +19,39 @@ function dbFile() {
   if (isTest) return ':memory:';
   if (vol) return path.join(vol, 'rekha.db');
   // Without a volume every redeploy would wipe all users and subscriptions.
-  if (isProd) throw new Error('No storage volume attached. In Railway: right-click the service > Attach Volume, mount path /data.');
+  if (isProd) throw new Error('No storage volume attached. Attach a volume/disk at /data (Railway does this automatically; elsewhere also set DATA_DIR=/data).');
   return './data/rekha.db';
 }
 const file = dbFile();
 if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+
+// One-time import when moving hosts. Set RESTORE_FROM to the old host's base URL (same ADMIN_TOKEN on
+// both): on start the new host asks the old one for a fresh backup, downloads it and uses it as the
+// database. It runs once per RESTORE_FROM + RESTORE_ID pair; change RESTORE_ID to pull a newer copy
+// (e.g. right before switching DNS). The database it replaces is kept as rekha.db.before-restore.
+async function restoreFromOldHost(target) {
+  const from = (process.env.RESTORE_FROM || '').replace(/\/$/, '');
+  if (!from || target === ':memory:') return;
+  const stamp = `${from}#${process.env.RESTORE_ID || '1'}`;
+  const marker = `${target}.restored`;
+  if (fs.existsSync(marker) && fs.readFileSync(marker, 'utf8').trim() === stamp) return;
+  const headers = { 'x-admin-token': process.env.ADMIN_TOKEN || '' };
+  const made = await fetch(`${from}/api/admin/backups`, { method: 'POST', headers });
+  if (!made.ok) throw new Error(`Restore: backup request to ${from} failed (${made.status})`);
+  const { file: name } = await made.json();
+  if (!name) throw new Error('Restore: old host returned no backup file');
+  const got = await fetch(`${from}/api/admin/backups/${encodeURIComponent(name)}`, { headers });
+  if (!got.ok) throw new Error(`Restore: download of ${name} failed (${got.status})`);
+  const raw = zlib.gunzipSync(Buffer.from(await got.arrayBuffer()));
+  if (raw.subarray(0, 15).toString() !== 'SQLite format 3') throw new Error('Restore: downloaded file is not a SQLite database');
+  if (fs.existsSync(target)) fs.renameSync(target, `${target}.before-restore`);
+  for (const s of ['-wal', '-shm']) fs.rmSync(target + s, { force: true });
+  fs.writeFileSync(`${target}.tmp`, raw);
+  fs.renameSync(`${target}.tmp`, target);
+  fs.writeFileSync(marker, stamp);
+  console.log(`Restore: imported ${name} (${raw.length} bytes) from ${from}`);
+}
+await restoreFromOldHost(file);
 export const db = new DatabaseSync(file);
 export const dbLocation = file;
 
