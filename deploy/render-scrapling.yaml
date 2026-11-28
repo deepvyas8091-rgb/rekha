@@ -8,7 +8,8 @@ services:
       url: docker.io/pyd4vinci/scrapling:latest
     region: singapore
     plan: standard           # 1 CPU / 2 GB: headless browsers peak near 1 GB, 512 MB would run out of memory
-    dockerCommand: sh -c 'exec uvx --from dumb-init dumb-init -- uv run scrapling mcp --http --host 0.0.0.0 --port 8000 --allowed-host "$RENDER_EXTERNAL_HOSTNAME" --allowed-host "$RENDER_EXTERNAL_HOSTNAME:443"'
+    # Render does not run this through a shell, so no sh -c or $VARS; the host is the service's fixed onrender.com name.
+    dockerCommand: uvx --from dumb-init dumb-init -- uv run scrapling mcp --http --host 0.0.0.0 --port 8000 --allowed-host scrapling-mcp-wdzg.onrender.com --allowed-host scrapling-mcp-wdzg.onrender.com:443
     envVars:
       - key: PORT
         value: "8000"
