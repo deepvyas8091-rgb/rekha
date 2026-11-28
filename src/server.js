@@ -662,14 +662,20 @@ if (!isTest) {
     const warm = () => { try { festivalCalendar(); } catch (e) { console.warn('festivals', e.message); } };
     setTimeout(warm, 2000).unref();
     setInterval(warm, 3600000).unref(); // the new day's festival scan runs on this timer, not during a visit
+    // BACKGROUND_JOBS=0 turns off every timer that sends something or spends AI credit (alerts,
+    // campaigns, emails, month-ahead, IndexNow, translations). Use it on a standby copy of the app,
+    // e.g. the old host during a move, so users never get two of anything. Backups still run.
+    const jobs = process.env.BACKGROUND_JOBS !== '0';
+    if (!jobs) console.log('Background jobs: off (BACKGROUND_JOBS=0)');
     // IndexNow: tell Bing and others about the day's pages, 5 minutes after start and then daily.
-    if (process.env.PUBLIC_URL && process.env.INDEXNOW !== '0') {
+    if (jobs && process.env.PUBLIC_URL && process.env.INDEXNOW !== '0') {
       const base = process.env.PUBLIC_URL.replace(/\/$/, '');
       const ping = () => submitIndexNow(base, app.locals.allUrls(base))
         .then((st) => console.log(`IndexNow: submitted, status ${st.join(',')}`)).catch((e) => console.warn(`IndexNow: ${e.message}`));
       setTimeout(ping, 5 * 60000).unref();
       setInterval(ping, 24 * 3600000).unref();
     }
+    if (jobs) {
     // Daily timing alerts: check every minute what is due.
     setInterval(() => pushTick().catch((e) => console.error('push', e.message)), 60000).unref();
     // Owner push campaigns that are due (sent in small batches).
@@ -679,12 +685,13 @@ if (!isTest) {
     setInterval(() => festivalEmailTick().then((r) => r && console.log(`Festival email: ${r.sent} sent, ${r.failed} failed`)).catch((e) => console.error('festival email', e.message)), 15 * 60000).unref();
     // Month ahead for paid users on the 1st (checked hourly).
     setInterval(() => monthlyTick(narrate).then((n) => n && console.log(`Month ahead sent to ${n} accounts`)).catch((e) => console.error('month ahead', e.message)), 3600000).unref();
+    }
     // Nightly database backup (checked hourly; one copy a day), first check 10 minutes after start.
     const backupIfDue = () => { if (!listBackups().some((b) => b.file.includes(new Date().toISOString().slice(0, 10)))) nightlyBackup(); };
     setTimeout(backupIfDue, 10 * 60000).unref();
     setInterval(backupIfDue, 3600000).unref();
     // Translate whatever is missing, a minute after start (only new strings after the first run).
-    if (!demoMode && process.env.TRANSLATE_AUTO !== '0') {
+    if (jobs && !demoMode && process.env.TRANSLATE_AUTO !== '0') {
       setTimeout(() => runTranslations({ articles: ARTICLES }).then((s) => {
         clearPageCache();
         console.log(`Translations: ${s.done} added, ${s.failed} to retry${s.error ? `, stopped: ${s.error}` : ''}. Live languages: ${readyLangs().join(', ')}`);

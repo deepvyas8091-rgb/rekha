@@ -10,6 +10,9 @@ services:
     startCommand: npm start
     healthCheckPath: /api/meta
     autoDeployTrigger: commit
+    domains:
+      - rekha.io
+      - www.rekha.io
     disk:
       name: rekha-data
       mountPath: /data
@@ -26,10 +29,10 @@ services:
       - key: RESTORE_FROM
         value: https://rekha-production-12c6.up.railway.app
       - key: RESTORE_ID
-        value: "1"
-      # Keeps the onrender.com address testable while rekha.io still points at Railway. Remove at cutover.
+        value: "2"
+      # Cutover done: other hosts (onrender.com, www) 301 to PUBLIC_URL again, except /api/.
       - key: CANONICAL_REDIRECT
-        value: "0"
+        value: "1"
       - key: ADMIN_TOKEN
         sync: false
       - key: ANTHROPIC_API_KEY
