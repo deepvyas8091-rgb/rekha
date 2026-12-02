@@ -619,6 +619,17 @@ app.get(['/privacy', '/terms'], (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Android app (android/): this file lets the app open rekha.io without a browser bar. It lists the
+// upload key and any signing-key fingerprints set in ANDROID_CERT_SHA256 (comma separated).
+const ANDROID_UPLOAD_KEY = '95:9E:1D:7C:C0:32:8E:5B:34:F3:26:A1:74:A9:AE:1F:69:B0:1A:C8:C5:3D:29:44:A2:89:8F:2E:6A:40:97:A3';
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const extra = String(process.env.ANDROID_CERT_SHA256 || '').split(',').map((x) => x.trim().toUpperCase()).filter((x) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));
+  res.set('Cache-Control', 'public, max-age=300').json([{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: 'io.rekha.app', sha256_cert_fingerprints: [...new Set([ANDROID_UPLOAD_KEY, ...extra])] },
+  }]);
+});
+
 app.locals.horoscopeFor = horoscopeFor;
 seoRoutes(app);
 app.use(express.static(path.join(__dirname, '..', 'public'), {

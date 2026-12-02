@@ -82,3 +82,11 @@ test('tool pages render with a form, questions and schema; English only in searc
   assert.doesNotMatch(await (await get('/sitemaps/pages-hi.xml')).text(), /\/tools/);
   assert.match(await (await get('/llms.txt')).text(), /\/tools\/sade-sati-calculator/);
 });
+
+test('the Android app is verified by the site', async () => {
+  const r = await get('/.well-known/assetlinks.json');
+  assert.equal(r.status, 200);
+  const [link] = await r.json();
+  assert.equal(link.target.package_name, 'io.rekha.app');
+  assert.match(link.target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});

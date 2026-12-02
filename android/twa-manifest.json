@@ -1,0 +1,63 @@
+{
+  "packageId": "io.rekha.app",
+  "host": "rekha.io",
+  "name": "Rekha: Choghadiya, Kundli, Palm Reading",
+  "launcherName": "Rekha",
+  "display": "standalone",
+  "themeColor": "#2B1840",
+  "themeColorDark": "#2B1840",
+  "navigationColor": "#2B1840",
+  "navigationColorDark": "#2B1840",
+  "navigationDividerColor": "#2B1840",
+  "navigationDividerColorDark": "#2B1840",
+  "backgroundColor": "#FBF6EE",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://rekha.io/icons/icon-512.png",
+  "maskableIconUrl": "https://rekha.io/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "rekha-upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Today's good times",
+      "shortName": "Today",
+      "url": "/?tab=today&source=twa-shortcut",
+      "chosenIconUrl": "https://rekha.io/icons/icon-192.png"
+    },
+    {
+      "name": "Panchang",
+      "shortName": "Panchang",
+      "url": "/?tab=panchang&source=twa-shortcut",
+      "chosenIconUrl": "https://rekha.io/icons/icon-192.png"
+    },
+    {
+      "name": "Daily horoscope",
+      "shortName": "Horoscope",
+      "url": "/horoscope?source=twa-shortcut",
+      "chosenIconUrl": "https://rekha.io/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-core",
+  "webManifestUrl": "https://rekha.io/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://rekha.io/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
