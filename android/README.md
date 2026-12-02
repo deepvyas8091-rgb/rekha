@@ -4,7 +4,7 @@ A Trusted Web Activity: a small Android app that opens https://rekha.io full-scr
 Package name: `io.rekha.app`. Generated with `@bubblewrap/core` from `twa-manifest.json`.
 
 The site proves it owns the app at `/.well-known/assetlinks.json`. That file lists the upload key
-below plus any fingerprints in the `ANDROID_CERT_SHA256` variable in Railway (comma separated).
+below plus any fingerprints in the `ANDROID_CERT_SHA256` environment variable on the host, Render (comma separated).
 After the first upload, copy the "App signing key certificate" SHA-256 from Play Console
 (Test and release > App integrity) into that variable, or the app shows a browser bar.
 
