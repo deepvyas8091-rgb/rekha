@@ -4,15 +4,21 @@
 // of thousands of near-identical city pages in 15 languages gets treated as filler (it happened in
 // November 2026), so only pages with a real audience are indexable and listed in the sitemaps:
 //   - pages without a city (home, hubs, articles, horoscopes, festival and vrat overviews): every language
-//   - English city pages: every city
-//   - other languages: only the cities where that language is spoken, plus its main diaspora cities
+//   - English daily city pages (Choghadiya, Rahu Kaal, Panchang): only the core cities in EN_CITIES
+//   - English festival and vrat city pages: only the core cities in EN_CITIES
+//   - other languages: daily city pages only in the cities where that language is spoken (LANG_CITIES);
+//     festival and vrat city pages are not indexed in other languages (they multiplied the site 15 times)
 //   - "tomorrow" pages: not indexed
 //   - any page that already earned search impressions: always indexed
-// Grow these lists slowly, and only where Search Console shows demand.
+// Tightened in December 2026 after impressions fell to almost zero from 8 November: the sitemaps
+// still listed about 7,500 city pages. Grow these lists slowly, and only where Search Console shows demand.
 import { EARNED_PAGES } from '../data/earned-pages.js';
 import { localePath } from '../i18n/index.js';
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
+/** English city pages are indexable only for these cities (largest Indian metros and diaspora hubs). */
+export const EN_CITIES = set(`delhi mumbai bengaluru hyderabad chennai kolkata pune ahmedabad jaipur lucknow surat
+  dubai abu-dhabi london new-york toronto singapore sydney melbourne kuala-lumpur`);
 export const LANG_CITIES = {
   hi: set(`delhi lucknow jaipur indore bhopal patna varanasi chandigarh kanpur agra mathura ujjain jodhpur udaipur ajmer kota gwalior
     jabalpur ranchi jamshedpur gorakhpur meerut faridabad ghaziabad haridwar rishikesh dehradun raipur prayagraj noida gurugram shimla
@@ -51,6 +57,8 @@ export function indexable(lang, path) {
   const city = cityOf(clean);
   if (!city) return true;
   if (/\/tomorrow$/.test(clean)) return false;
-  if (lang === 'en') return true;
+  const festivalPage = /^\/(festivals|vrat)\//.test(clean);
+  if (lang === 'en') return EN_CITIES.has(city);
+  if (festivalPage) return false;
   return !!LANG_CITIES[lang]?.has(city);
 }

@@ -27,6 +27,9 @@ export const ARTICLES = [...timings, ...panchangArticles, ...readings, ...about]
 const BY_SLUG = new Map(ARTICLES.map((a) => [a.slug, a]));
 const CATEGORY_ORDER = ['Good and bad times', 'Panchang', 'Kundli', 'Palm reading', 'Face reading', 'Other traditions', 'About Rekha'];
 const UPDATED = '2026-10-16'; // bump when articles are edited
+// Last change to the festival and vrat pages' structure; their sitemap lastmod. Daily pages use today's date
+// because their timings really change every day; nothing else claims to change daily.
+const FESTIVALS_UPDATED = '2026-12-17';
 
 export const CITY = SEO_CITIES.map((c) => ({ ...c, slug: slugify(c.name.replace(/\(.*\)/, '')) }));
 const CITY_BY_SLUG = new Map(CITY.map((c) => [c.slug, c]));
@@ -809,22 +812,22 @@ ${row(tt('Sunrise / Sunset'), `${t.sunrise} / ${t.sunset}`)}${rk ? row(dt('Rahu 
     const today = todayIn('Asia/Kolkata');
     if (kind === 'pages') {
       return [
-        ['/', today, 'daily', '1.0'], ['/insights', UPDATED, 'weekly', '0.8'], ['/horoscope', today, 'daily', '0.9'], ['/festivals', today, 'daily', '0.9'], ['/widgets', UPDATED, 'monthly', '0.4'],
+        ['/', today, 'daily', '1.0'], ['/insights', UPDATED, 'weekly', '0.8'], ['/horoscope', today, 'daily', '0.9'], ['/festivals', FESTIVALS_UPDATED, 'weekly', '0.9'], ['/widgets', UPDATED, 'monthly', '0.4'],
         ['/tools', UPDATED, 'weekly', '0.9'], ...TOOLS.map((x) => [`/tools/${x.slug}`, UPDATED, 'weekly', '0.9']),
         ...DAILY.map((x) => [`/${x}`, today, 'daily', '0.8']),
         ...SIGN_SLUGS.map((s) => [`/horoscope/${s}`, today, 'daily', '0.8']),
         ...CITY.flatMap((c) => [
           ...DAILY.map((x) => [`/${x}/${c.slug}`, today, 'daily', '0.7']),
           ...DAILY.map((x) => [`/${x}/${c.slug}/tomorrow`, today, 'daily', '0.6']),
-          [`/panchang/${c.slug}/calendar`, today, 'weekly', '0.6'],
+          [`/panchang/${c.slug}/calendar`, FESTIVALS_UPDATED, 'weekly', '0.6'],
         ]),
       ].filter(([u]) => indexable(lang, u)).map(([u, ...rest]) => [localePath(lang, u), ...rest]);
     }
     if (kind === 'festivals') {
       return [
-        ...FESTIVALS.filter((f) => nextFestivalDate(f.slug)).flatMap((f) => [[`/festivals/${f.slug}`, today, 'weekly', '0.8'], ...(f.city ? CITY.map((c) => [`/festivals/${f.slug}/${c.slug}`, today, 'weekly', '0.6']) : [])]),
-        ['/vrat', today, 'weekly', '0.8'],
-        ...VRATS.flatMap((v) => [[`/vrat/${v.slug}`, today, 'weekly', '0.8'], ...CITY.map((c) => [`/vrat/${v.slug}/${c.slug}`, today, 'weekly', '0.6'])]),
+        ...FESTIVALS.filter((f) => nextFestivalDate(f.slug)).flatMap((f) => [[`/festivals/${f.slug}`, FESTIVALS_UPDATED, 'weekly', '0.8'], ...(f.city ? CITY.map((c) => [`/festivals/${f.slug}/${c.slug}`, FESTIVALS_UPDATED, 'weekly', '0.6']) : [])]),
+        ['/vrat', FESTIVALS_UPDATED, 'weekly', '0.8'],
+        ...VRATS.flatMap((v) => [[`/vrat/${v.slug}`, FESTIVALS_UPDATED, 'weekly', '0.8'], ...CITY.map((c) => [`/vrat/${v.slug}/${c.slug}`, FESTIVALS_UPDATED, 'weekly', '0.6'])]),
       ].filter(([u]) => indexable(lang, u)).map(([u, ...rest]) => [localePath(lang, u), ...rest]);
     }
     return [
@@ -842,7 +845,7 @@ ${urls.map(([u, d, f, p]) => `<url><loc>${base}${u}</loc><lastmod>${d}</lastmod>
     const files = [...readyLangs().flatMap((l) => [`pages-${l}`, `festivals-${l}`]), 'insights'];
     res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${files.map((f) => `<sitemap><loc>${base}/sitemaps/${f}.xml</loc><lastmod>${today}</lastmod></sitemap>`).join('\n')}
+${files.map((f) => `<sitemap><loc>${base}/sitemaps/${f}.xml</loc><lastmod>${f.startsWith('pages-') ? today : f === 'insights' ? UPDATED : FESTIVALS_UPDATED}</lastmod></sitemap>`).join('\n')}
 </sitemapindex>`);
   });
   app.get('/sitemaps/:file.xml', (req, res, next) => {
@@ -853,6 +856,11 @@ ${files.map((f) => `<sitemap><loc>${base}/sitemaps/${f}.xml</loc><lastmod>${toda
   });
   /** Every indexable address (English and the live languages), for IndexNow. */
   app.locals.allUrls = (base) => [...readyLangs().flatMap((l) => [...sitemapPages(l, 'pages'), ...sitemapPages(l, 'festivals')]), ...sitemapPages('en', 'insights')].map(([u]) => `${base}${u}`);
+  /** Only the indexable pages whose content changes today (daily timings and horoscopes), for the daily IndexNow ping. */
+  app.locals.changedUrls = (base) => {
+    const today = todayIn('Asia/Kolkata');
+    return readyLangs().flatMap((l) => sitemapPages(l, 'pages')).filter(([, d]) => d === today).map(([u]) => `${base}${u}`);
+  };
 
   // Machine-readable daily data for AI assistants and developers: the same numbers as the pages.
   // The JSON data is for apps and AI assistants to read; it is not a page for search results.

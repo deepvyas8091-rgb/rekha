@@ -35,6 +35,7 @@ import { engagementRoutes } from './engagement.js';
 import { monthlyTick } from './monthly.js';
 import { pushToUser } from './push.js';
 import { submitIndexNow } from './seo/indexnow.js';
+import { trafficMiddleware, startTrafficLog } from './traffic.js';
 import { festivalCalendar } from './engine/festivals.js';
 import { runTranslations, status as translateStatus, exportLang, importLang } from './i18n/jobs.js';
 
@@ -42,6 +43,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use(trafficMiddleware);
 app.use(compression());
 
 // One address for everything: when PUBLIC_URL is set (https://rekha.io), visits to any other
@@ -669,6 +671,7 @@ if (!isTest) {
     const missing = ['ANTHROPIC_API_KEY', 'GOOGLE_CLIENT_ID', ...pay, 'ADMIN_TOKEN', 'RESEND_API_KEY'].filter((k) => !process.env[k]);
     console.log(`Payments: ${billingConfigured() || 'off (no Stripe or Razorpay keys yet)'}`);
     if (missing.length) console.log(`Not set yet (features stay off until added): ${missing.join(', ')}`);
+    startTrafficLog(); // hourly summary of requests and bytes by crawler and site section
     // Work out the festival dates once now, so the first visitor does not wait for it.
     const warm = () => { try { festivalCalendar(); } catch (e) { console.warn('festivals', e.message); } };
     setTimeout(warm, 2000).unref();
@@ -678,13 +681,15 @@ if (!isTest) {
     // e.g. the old host during a move, so users never get two of anything. Backups still run.
     const jobs = process.env.BACKGROUND_JOBS !== '0';
     if (!jobs) console.log('Background jobs: off (BACKGROUND_JOBS=0)');
-    // IndexNow: tell Bing and others about the day's pages, 5 minutes after start and then daily.
+    // IndexNow: tell Bing and others what changed. After a deploy, every indexable page once (the set may
+    // have changed); then daily, only the pages whose content changes each day. Resubmitting thousands of
+    // unchanged pages every day only brought crawlers back to re-download them (Render bandwidth, Dec 2026).
     if (jobs && process.env.PUBLIC_URL && process.env.INDEXNOW !== '0') {
       const base = process.env.PUBLIC_URL.replace(/\/$/, '');
-      const ping = () => submitIndexNow(base, app.locals.allUrls(base))
-        .then((st) => console.log(`IndexNow: submitted, status ${st.join(',')}`)).catch((e) => console.warn(`IndexNow: ${e.message}`));
-      setTimeout(ping, 5 * 60000).unref();
-      setInterval(ping, 24 * 3600000).unref();
+      const ping = (label, urls) => submitIndexNow(base, urls)
+        .then((st) => console.log(`IndexNow (${label}): submitted ${urls.length} URLs, status ${st.join(',')}`)).catch((e) => console.warn(`IndexNow: ${e.message}`));
+      setTimeout(() => ping('all', app.locals.allUrls(base)), 5 * 60000).unref();
+      setInterval(() => ping('daily', app.locals.changedUrls(base)), 24 * 3600000).unref();
     }
     if (jobs) {
     // Daily timing alerts: check every minute what is due.

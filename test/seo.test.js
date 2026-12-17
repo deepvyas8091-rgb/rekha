@@ -54,7 +54,8 @@ test('every sitemap URL renders and every internal link resolves', async () => {
     const r = await fetch(base + f); assert.equal(r.status, 200, f);
     all.push(...[...(await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname));
   }
-  assert.ok(all.length >= 3000, `only ${all.length} URLs`);
+  // Kept small on purpose (see src/seo/indexing.js): a few hundred pages with real demand, not thousands of city pages.
+  assert.ok(all.length >= 500 && all.length <= 2500, `${all.length} URLs in the sitemaps`);
   assert.equal(new Set(all).size, all.length, 'no duplicate addresses');
   // Every hub, guide and English city type is rendered; the many city pages are sampled.
   const urls = all.filter((u, i) => !/\/(choghadiya|rahu-kaal|panchang|festivals\/[\w-]+)\/[\w-]+/.test(u) || i % 23 === 0 || /\/(mumbai|london|new-york)(\/|$)/.test(u));

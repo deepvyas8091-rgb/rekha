@@ -108,9 +108,11 @@ test('embeddable widget can be framed, is not indexed, and the widgets page give
 
 test('only pages with a real audience are open to search engines', async () => {
   const { indexable } = await import('../src/seo/indexing.js');
-  assert.ok(indexable('en', '/choghadiya/suva'));
+  assert.ok(indexable('en', '/choghadiya/delhi') && indexable('en', '/festivals/diwali/london'), 'core English cities stay');
+  assert.ok(!indexable('en', '/choghadiya/suva') && !indexable('en', '/festivals/pongal/georgetown'), 'long-tail English cities are noindex');
+  assert.ok(indexable('en', '/choghadiya/dublin'), 'an English page that earned impressions stays');
   assert.ok(!indexable('en', '/choghadiya/delhi/tomorrow'));
-  assert.ok(indexable('gu', '/choghadiya/ahmedabad') && indexable('gu', '/festivals/diwali/leicester'));
+  assert.ok(indexable('gu', '/choghadiya/ahmedabad') && !indexable('gu', '/festivals/diwali/leicester'), 'festival city pages are English-only');
   assert.ok(!indexable('gu', '/choghadiya/suva') && !indexable('tl', '/choghadiya/chicago'));
   assert.ok(indexable('hi', '/festivals/karwa-chauth/vadodara'), 'a page that earned impressions stays');
   assert.ok(indexable('gu', '/insights/tithi-explained') && indexable('gu', '/festivals/diwali') && indexable('gu', '/'));
